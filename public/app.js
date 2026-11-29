@@ -56,9 +56,14 @@
   const engineSel = $('#engine');
   const engineById = (id) => S.config.engines.find((e) => e.id === id);
   function renderEngines() {
-    engineSel.replaceChildren(...S.config.engines.map((e) => {
-      const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; return o;
-    }));
+    const groups = new Map();
+    for (const e of S.config.engines) {
+      const g = e.group || 'Quellen';
+      if (!groups.has(g)) { const og = document.createElement('optgroup'); og.label = g; groups.set(g, og); }
+      const o = document.createElement('option'); o.value = e.id; o.textContent = e.label;
+      groups.get(g).appendChild(o);
+    }
+    engineSel.replaceChildren(...groups.values());
     const want = store.get('engine', S.config.defaultEngine);
     engineSel.value = engineById(want) ? want : S.config.defaultEngine;
     applyEngine();

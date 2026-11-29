@@ -80,7 +80,8 @@ async function searchSearxng(o) {
   if (o.filetype) q += ` filetype:${o.filetype}`;
   const out = [];
   for (let p = 1; p <= 10 && out.length < o.limit * 1.5; p++) {
-    const u = `${SEARXNG_URL}/search?format=json&categories=images&language=all&safesearch=${safe}&pageno=${p}&q=${encodeURIComponent(q)}`;
+    const which = o.sxEngine ? `engines=${encodeURIComponent(o.sxEngine)}` : 'categories=images';
+    const u = `${SEARXNG_URL}/search?format=json&${which}&language=all&safesearch=${safe}&pageno=${p}&q=${encodeURIComponent(q)}`;
     let data;
     try { data = await fetchJson(u); }
     catch (e) {
@@ -91,7 +92,14 @@ async function searchSearxng(o) {
       throw e;
     }
     const res = data.results || [];
-    if (!res.length) break;
+    if (!res.length) {
+      // Suchmaschine hat geblockt/Timeout → verständlich melden statt "keine Bilder"
+      if (p === 1 && data.unresponsive_engines?.length) {
+        const why = data.unresponsive_engines.map((x) => (o.sxEngine ? x[1] : `${prettyEngine(x[0])}: ${x[1]}`)).join(', ');
+        throw new Error(`antwortet gerade nicht (${why}) – andere Suchmaschine wählen`);
+      }
+      break;
+    }
     for (const r of res) {
       if (!r.img_src) continue;
       let w, h;
@@ -101,6 +109,38 @@ async function searchSearxng(o) {
     }
   }
   return out;
+}
+
+// Aktive Bild-Suchmaschinen direkt bei SearXNG erfragen (/config), 10 min gecacht.
+// So tauchen nach SearXNG-Updates neue/reparierte Suchmaschinen automatisch auf.
+const SX_ORDER = ['google images', 'bing images', 'duckduckgo images', 'brave.images', 'qwant images', 'startpage images', 'yandex images', 'mojeek images'];
+const SX_NAMES = { 'google images': 'Google', 'bing images': 'Bing', 'duckduckgo images': 'DuckDuckGo', 'brave.images': 'Brave', 'qwant images': 'Qwant', 'yandex images': 'Yandex', 'startpage images': 'Startpage', 'wikicommons.images': 'Wikimedia Commons', 'google cse images': 'Google CSE', 'flickr_api': 'Flickr' };
+function prettyEngine(name) {
+  if (SX_NAMES[name]) return SX_NAMES[name];
+  const base = String(name).replace(/[._ ]?images?$/i, '').replace(/[._]+/g, ' ').trim();
+  return base.replace(/\b\w/g, (c) => c.toUpperCase()) || name;
+}
+let sxCache = { at: 0, list: [] };
+async function searxngEngines() {
+  if (!SEARXNG_URL) return [];
+  if (Date.now() - sxCache.at < 10 * 60 * 1000) return sxCache.list;
+  try {
+    const cfg = await fetchJson(`${SEARXNG_URL}/config`);
+    const list = (cfg.engines || [])
+      .filter((e) => e.enabled !== false && (e.categories || []).includes('images'))
+      .filter((e) => !['wikicommons.images', 'openverse'].includes(e.name)) // gibt es direkt als eigene Quelle
+      .map((e) => e.name)
+      .sort((a, b) => {
+        const ia = SX_ORDER.indexOf(a), ib = SX_ORDER.indexOf(b);
+        if (ia !== ib) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        return prettyEngine(a).localeCompare(prettyEngine(b));
+      });
+    sxCache = { at: Date.now(), list };
+  } catch (e) {
+    console.error('[searxng] Suchmaschinen-Liste nicht abrufbar:', e.message);
+    sxCache = { at: Date.now() - 9 * 60 * 1000, list: sxCache.list }; // in 1 min erneut versuchen
+  }
+  return sxCache.list;
 }
 
 // ---------------------------------------------------------------- Openverse (offene API, CC-Bilder, u. a. Flickr)
@@ -193,15 +233,35 @@ function demoSvg(i, q) {
 
 // ---------------------------------------------------------------- Quellen-Registry (wird ans Frontend gemeldet)
 const ENGINES = {
-  searxng: { label: 'Web (SearXNG)', hint: 'Google, Bing & Co. über deine SearXNG-Instanz', fn: searchSearxng, filters: ['site', 'safe', 'size', 'layout', 'filetype'], enabled: !!SEARXNG_URL },
-  mix: { label: 'Frei (Commons + Openverse)', hint: 'Frei lizenzierte Bilder, kein Key nötig', fn: searchMix, filters: ['size', 'layout', 'filetype'], enabled: true },
-  wikimedia: { label: 'Wikimedia Commons', hint: 'Über 100 Mio. freie Bilder, stark bei Kunst & Geschichte', fn: searchWikimedia, filters: ['size', 'layout', 'filetype'], enabled: true },
-  openverse: { label: 'Openverse', hint: 'Creative-Commons-Bilder (Flickr u. a.), englische Begriffe finden mehr', fn: searchOpenverse, filters: ['safe', 'size', 'layout', 'filetype', 'type', 'license'], enabled: true },
-  demo: { label: 'Demo (offline)', hint: 'Testbilder ohne Internet', fn: searchDemo, filters: [], enabled: ENABLE_DEMO },
+  searxng: { label: 'Alle Suchmaschinen', group: 'Websuche (SearXNG)', hint: 'Google, Bing, DuckDuckGo & Co. gemischt über deine SearXNG-Instanz', fn: searchSearxng, filters: ['site', 'safe', 'size', 'layout', 'filetype'], enabled: !!SEARXNG_URL },
+  mix: { group: 'Freie Archive', label: 'Frei (Commons + Openverse)', hint: 'Frei lizenzierte Bilder, kein Key nötig', fn: searchMix, filters: ['size', 'layout', 'filetype'], enabled: true },
+  wikimedia: { group: 'Freie Archive', label: 'Wikimedia Commons', hint: 'Über 100 Mio. freie Bilder, stark bei Kunst & Geschichte', fn: searchWikimedia, filters: ['size', 'layout', 'filetype'], enabled: true },
+  openverse: { group: 'Freie Archive', label: 'Openverse', hint: 'Creative-Commons-Bilder (Flickr u. a.), englische Begriffe finden mehr', fn: searchOpenverse, filters: ['safe', 'size', 'layout', 'filetype', 'type', 'license'], enabled: true },
+  demo: { group: 'Test', label: 'Demo (offline)', hint: 'Testbilder ohne Internet', fn: searchDemo, filters: [], enabled: ENABLE_DEMO },
 };
 const enabledEngines = () => Object.entries(ENGINES).filter(([, e]) => e.enabled).map(([id]) => id);
+const SX_PREFIX = 'sx:';
 let DEFAULT_ENGINE = (process.env.DEFAULT_ENGINE || process.env.PROVIDER || '').toLowerCase();
-if (!ENGINES[DEFAULT_ENGINE]?.enabled) DEFAULT_ENGINE = SEARXNG_URL ? 'searxng' : 'mix';
+// erlaubt auch z. B. DEFAULT_ENGINE="sx:google images" oder einfach "google"
+if (DEFAULT_ENGINE && !ENGINES[DEFAULT_ENGINE] && SEARXNG_URL && !DEFAULT_ENGINE.startsWith(SX_PREFIX)) {
+  const hit = Object.entries(SX_NAMES).find(([, v]) => v.toLowerCase() === DEFAULT_ENGINE);
+  if (hit) DEFAULT_ENGINE = SX_PREFIX + hit[0];
+}
+if (!ENGINES[DEFAULT_ENGINE]?.enabled && !(DEFAULT_ENGINE.startsWith(SX_PREFIX) && SEARXNG_URL)) DEFAULT_ENGINE = SEARXNG_URL ? 'searxng' : 'mix';
+
+async function engineList() {
+  const out = [];
+  for (const id of enabledEngines()) {
+    const e = ENGINES[id];
+    out.push({ id, label: e.label, group: e.group, hint: e.hint, filters: e.filters });
+    if (id === 'searxng') {
+      for (const name of await searxngEngines()) {
+        out.push({ id: SX_PREFIX + name, label: prettyEngine(name), group: e.group, hint: `Nur ${prettyEngine(name)} über deine SearXNG-Instanz`, filters: e.filters });
+      }
+    }
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- Bild-Proxy (gegen Hotlink-Sperren, mit SSRF-Schutz)
 function isPrivateIp(ip) {
@@ -243,7 +303,13 @@ function json(res, code, obj) { send(res, code, JSON.stringify(obj), 'applicatio
 
 async function handleSearch(res, params) {
   const engineId = (params.get('engine') || DEFAULT_ENGINE).toLowerCase();
-  const engine = ENGINES[engineId];
+  let engine = ENGINES[engineId];
+  let sxEngine = '';
+  if (engineId.startsWith(SX_PREFIX) && SEARXNG_URL) {
+    sxEngine = engineId.slice(SX_PREFIX.length);
+    if (!(await searxngEngines()).includes(sxEngine)) return json(res, 400, { error: `${prettyEngine(sxEngine)} ist in deinem SearXNG nicht aktiv` });
+    engine = { ...ENGINES.searxng, label: prettyEngine(sxEngine) };
+  }
   if (!engine?.enabled) return json(res, 400, { error: `Quelle "${engineId}" ist nicht verfügbar` });
   const allowed = new Set(engine.filters);
   const pick = (k, d = '') => (allowed.has(k) ? params.get(k) || d : d);
@@ -256,6 +322,7 @@ async function handleSearch(res, params) {
     type: pick('type'),
     license: pick('license'),
     filetype: pick('filetype').replace(/[^a-z]/gi, '').slice(0, 5),
+    sxEngine,
     limit: Math.max(1, Math.min(MAX_RESULTS, parseInt(params.get('limit') || String(MAX_RESULTS), 10) || MAX_RESULTS)),
   };
   if (!o.q.trim()) return json(res, 400, { error: 'Suchbegriff fehlt' });
@@ -307,7 +374,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/config') {
       return json(res, 200, {
         defaultEngine: DEFAULT_ENGINE, proxy: IMAGE_PROXY, maxResults: MAX_RESULTS, defaultSafe: DEFAULT_SAFE,
-        engines: enabledEngines().map((id) => ({ id, label: ENGINES[id].label, hint: ENGINES[id].hint, filters: ENGINES[id].filters })),
+        engines: await engineList(),
       });
     }
     if (u.pathname === '/api/img') {

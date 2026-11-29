@@ -8,7 +8,8 @@ Selbst gehostet, kein Tracking, keine Dependencies (reines Node.js).
 
 | Quelle | Was sie findet | Voraussetzung |
 |---|---|---|
-| **Web (SearXNG)** | Normale Websuche wie früher bei Google/DDG (Google-, Bing-, Qwant-Bilder …) | eigene SearXNG-Instanz (liegt als Compose/Template bei) |
+| **Websuche: Alle Suchmaschinen** | Normale Websuche wie früher, Ergebnisse von Google, Bing, DuckDuckGo, Brave … gemischt | eigene SearXNG-Instanz (liegt als Compose/Template bei) |
+| **Websuche: Google / Bing / DuckDuckGo / Brave …** | Gezielt nur eine Suchmaschine. Die Liste kommt live aus deinem SearXNG, nach SearXNG-Updates erscheinen neue automatisch | dito |
 | **Frei (Commons + Openverse)** | Mischung aus beiden freien Archiven | nichts |
 | **Wikimedia Commons** | > 100 Mio. freie Bilder, stark bei Kunst, Geschichte, Fotografen wie Atget oder Sander | nichts |
 | **Openverse** | Creative-Commons-Bilder (Flickr u. a.), englische Begriffe finden mehr | nichts |
@@ -61,13 +62,34 @@ git clone https://github.com/zer0de-r00tSec/zer0s-Slideshow.git && cd zer0s-Slid
 docker compose up -d --build
 ```
 
+## Updates
+
+**Slideshow:** Jeder Push auf GitHub baut automatisch ein neues Image.
+**SearXNG:** Das Image `searxng/searxng:latest` wird von den Entwicklern laufend aktualisiert. Das ist wichtig, denn wenn Google oder Bing etwas ändern, reparieren die SearXNG-Leute die Anbindung, und du bekommst das per Update. Deine `settings.yml` bleibt dabei erhalten. Dank `use_default_settings: true` kommen neue Standard-Suchmaschinen trotzdem mit.
+
+So holst du Updates:
+
+| Installiert als | Manuell | Automatisch |
+|---|---|---|
+| Unraid-Templates (Docker-Tab) | Docker-Tab → *Check for Updates* → *apply update* | Plugin **Auto Update Applications** (Community Apps) → beide Container auswählen, z. B. täglich |
+| Compose Manager | Stack → *Update Stack* | Plugin **User Scripts**, Skript z. B. wöchentlich: siehe unten |
+
+Skript für User Scripts (Compose-Variante):
+```bash
+#!/bin/bash
+cd /boot/config/plugins/compose.manager/projects/zer0s-slideshow
+docker compose pull && docker compose up -d && docker image prune -f
+```
+
+Wenn eine einzelne Suchmaschine meldet „antwortet gerade nicht (CAPTCHA)“, blockt sie gerade. Dann eine andere wählen oder SearXNG aktualisieren.
+
 ## Konfiguration (Umgebungsvariablen)
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `PORT` | `8080` | Port im Container |
 | `SEARXNG_URL` | – | z. B. `http://192.168.1.10:8888`. Nur wenn gesetzt, erscheint „Web (SearXNG)“ im Frontend |
-| `DEFAULT_ENGINE` | `searxng` falls URL gesetzt, sonst `mix` | Vorauswahl im Frontend: `searxng`, `mix`, `wikimedia`, `openverse` |
+| `DEFAULT_ENGINE` | `searxng` falls URL gesetzt, sonst `mix` | Vorauswahl im Frontend: `searxng` (alle), `google`, `bing`, `duckduckgo`, `brave`, `mix`, `wikimedia`, `openverse` |
 | `IMAGE_PROXY` | `true` | Bilder notfalls über den Server laden (`/api/img`) |
 | `MAX_RESULTS` | `200` | Obergrenze Bilder pro Suche |
 | `DEFAULT_SAFESEARCH` | `moderate` | `strict`, `moderate` oder `off` |

@@ -17,7 +17,7 @@ services:
     environment:
       TZ: Europe/Berlin
       SEARXNG_URL: http://zer0s-searxng:8080
-      # Vorauswahl im Frontend: searxng | mix | wikimedia | openverse
+      # Vorauswahl im Frontend: searxng (alle) | google | bing | duckduckgo | brave | mix | wikimedia | openverse
       DEFAULT_ENGINE: searxng
       IMAGE_PROXY: "true"
       MAX_RESULTS: "200"

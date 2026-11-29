@@ -20,3 +20,11 @@ search:
 
 ui:
   default_locale: de
+
+# Weitere Bild-Suchmaschinen aktivieren (erscheinen dann automatisch im Slideshow-Frontend).
+# Die Namen müssen exakt denen aus der SearXNG-Standardkonfiguration entsprechen, z. B.:
+# engines:
+#   - name: qwant images
+#     disabled: false
+#   - name: yandex images
+#     disabled: false
