@@ -13,7 +13,7 @@
   <Category>Network:Web Tools:</Category>
   <WebUI>http://[IP]:[PORT:8888]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-searxng.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/searxng/searxng/master/client/simple/src/brand/searxng-wordmark.svg</Icon>
+  <Icon>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/icons/searxng.png</Icon>
   <ExtraParams>--restart unless-stopped --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID</ExtraParams>
   <PostArgs/>
   <Config Name="WebUI-Port" Target="8080" Default="8888" Mode="tcp" Description="Port von SearXNG (diesen in der Slideshow als SEARXNG_URL eintragen)" Type="Port" Display="always" Required="true" Mask="false">8888</Config>

@@ -13,7 +13,7 @@
   <Category>MediaApp:Photos Tools:</Category>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-slideshow.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/public/icon.png</Icon>
+  <Icon>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/icons/slideshow.png</Icon>
   <ExtraParams>--restart unless-stopped</ExtraParams>
   <PostArgs/>
   <Config Name="WebUI-Port" Target="8080" Default="8080" Mode="tcp" Description="Port der Weboberfläche" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
