@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>zer0s-searxng</Name>
+  <Repository>docker.io/searxng/searxng:latest</Repository>
+  <Registry>https://hub.docker.com/r/searxng/searxng</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/zer0de-r00tSec/zer0s-Slideshow/issues</Support>
+  <Project>https://github.com/searxng/searxng</Project>
+  <Overview>SearXNG-Metasuche als Bildquelle für zer0s Slideshow (Google, Bing &amp; Co.). Vorher settings.yml aus dem Repo nach /mnt/user/appdata/zer0s-searxng/ legen, damit das JSON-Format aktiv ist.</Overview>
+  <Category>Network:Web Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8888]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-searxng.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/searxng/searxng/master/client/simple/src/brand/searxng-wordmark.svg</Icon>
+  <ExtraParams>--restart unless-stopped --cap-drop=ALL --cap-add=CHOWN --cap-add=SETGID --cap-add=SETUID</ExtraParams>
+  <PostArgs/>
+  <Config Name="WebUI-Port" Target="8080" Default="8888" Mode="tcp" Description="Port von SearXNG (diesen in der Slideshow als SEARXNG_URL eintragen)" Type="Port" Display="always" Required="true" Mask="false">8888</Config>
+  <Config Name="Konfiguration" Target="/etc/searxng" Default="/mnt/user/appdata/zer0s-searxng" Mode="rw" Description="Hier muss die settings.yml aus dem Repo liegen" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/zer0s-searxng</Config>
+  <Config Name="Secret" Target="SEARXNG_SECRET" Default="" Mode="" Description="Lange Zufallszeichenkette, z. B. aus: openssl rand -hex 32" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Basis-URL" Target="SEARXNG_BASE_URL" Default="" Mode="" Description="z. B. http://192.168.1.10:8888/" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

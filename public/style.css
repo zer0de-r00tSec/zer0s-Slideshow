@@ -50,6 +50,13 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .go:hover { filter: brightness(1.1); } .go:active { transform: scale(.97); }
 .go kbd { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.12); }
 
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.engine { flex: none; display: flex; }
+.engine select { appearance: none; border: 1px solid var(--line); background: rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa6' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .7rem center / 14px;
+  border-radius: 999px; padding: .65rem 2rem .65rem .95rem; font-size: .88rem; cursor: pointer; max-width: 13rem; color: var(--fg); }
+.engine select:hover { background-color: rgba(255,255,255,.1); }
+.engine select option { background: #15151b; }
+.hint { margin: .7rem 0 0; color: var(--muted); font-size: .82rem; min-height: 1.2em; }
 .row-toggle { margin: .9rem 0 0; }
 .link { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: .2rem; }
 .link:hover { color: var(--fg); }
@@ -150,6 +157,9 @@ dialog form { text-align: right; }
 #toast.on { transform: translate(-50%, 0); opacity: 1; }
 
 @media (max-width: 760px) {
+  .searchbox { flex-wrap: wrap; border-radius: 26px; padding: .5rem; }
+  .searchbox input { flex-basis: calc(100% - 40px); }
+  .engine { flex: 1; } .engine select { width: 100%; max-width: none; }
   .speed button { padding: .45rem .5rem; font-size: .7rem; }
   .speed button:not(.active) { display: none; }
   #btnKen, .sep:nth-of-type(2) { display: none; }

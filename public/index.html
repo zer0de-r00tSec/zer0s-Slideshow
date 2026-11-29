@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0f">
-<title>slideshow</title>
+<title>zer0s Slideshow</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -20,26 +20,31 @@
     <form id="searchForm" autocomplete="off">
       <div class="searchbox">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" name="q" type="search" placeholder="z. B. Henri Cartier-Bresson, Nordlichter, Tokyo bei Nacht …" required autofocus>
+        <input id="q" name="q" type="search" placeholder="z. B. Cartier-Bresson, Nordlichter …" required autofocus>
+        <label class="engine" title="Bildquelle">
+          <span class="sr">Quelle</span>
+          <select id="engine" name="engine"></select>
+        </label>
         <button type="submit" class="go">Start <kbd>↵</kbd></button>
       </div>
+      <p id="engineHint" class="hint"></p>
 
       <div class="row-toggle">
         <button type="button" id="advToggle" class="link" aria-expanded="false">Erweiterte Suche</button>
       </div>
 
       <div id="adv" class="adv" hidden>
-        <label>Nur auf Website
+        <label data-filter="site">Nur auf Website
           <input name="site" type="text" placeholder="z. B. flickr.com">
         </label>
-        <label>SafeSearch
+        <label data-filter="safe">SafeSearch
           <select name="safe">
             <option value="strict">Strikt</option>
             <option value="moderate" selected>Moderat</option>
             <option value="off">Aus</option>
           </select>
         </label>
-        <label>Bildgröße
+        <label data-filter="size">Bildgröße
           <select name="size">
             <option value="">Beliebig</option>
             <option value="small">Klein</option>
@@ -48,36 +53,7 @@
             <option value="xlarge">Riesig / Wallpaper</option>
           </select>
         </label>
-        <label>Farbe
-          <select name="color">
-            <option value="">Beliebig</option>
-            <option value="color">Nur farbig</option>
-            <option value="gray">Schwarzweiß</option>
-            <option value="red">Rot</option>
-            <option value="orange">Orange</option>
-            <option value="yellow">Gelb</option>
-            <option value="green">Grün</option>
-            <option value="teal">Türkis</option>
-            <option value="blue">Blau</option>
-            <option value="purple">Lila</option>
-            <option value="pink">Pink</option>
-            <option value="white">Weiß</option>
-            <option value="black">Schwarz</option>
-            <option value="brown">Braun</option>
-          </select>
-        </label>
-        <label>Bildtyp
-          <select name="type">
-            <option value="">Beliebig</option>
-            <option value="photo">Foto</option>
-            <option value="face">Gesichter</option>
-            <option value="clipart">Clipart</option>
-            <option value="lineart">Strichzeichnung</option>
-            <option value="gif">Animiert (GIF)</option>
-            <option value="transparent">Transparent</option>
-          </select>
-        </label>
-        <label>Format
+        <label data-filter="layout">Format
           <select name="layout">
             <option value="">Beliebig</option>
             <option value="wide">Quer</option>
@@ -85,22 +61,28 @@
             <option value="square">Quadratisch</option>
           </select>
         </label>
-        <label>Dateityp
+        <label data-filter="type">Bildtyp
+          <select name="type">
+            <option value="">Beliebig</option>
+            <option value="photo">Foto</option>
+            <option value="illustration">Illustration</option>
+            <option value="art">Kunstwerk / Scan</option>
+          </select>
+        </label>
+        <label data-filter="filetype">Dateityp
           <select name="filetype">
             <option value="">Beliebig</option>
             <option value="jpg">JPG</option>
             <option value="png">PNG</option>
             <option value="gif">GIF</option>
-            <option value="webp">WEBP</option>
-            <option value="bmp">BMP</option>
+            <option value="svg">SVG</option>
           </select>
         </label>
-        <label>Nutzungsrechte
+        <label data-filter="license">Nutzungsrechte
           <select name="license">
             <option value="">Alle</option>
-            <option value="public">Gemeinfrei</option>
-            <option value="share">Teilen erlaubt</option>
-            <option value="sharecommercially">Teilen, auch kommerziell</option>
+            <option value="public">Gemeinfrei (CC0 / PD)</option>
+            <option value="commercial">Kommerziell nutzbar</option>
             <option value="modify">Bearbeiten erlaubt</option>
             <option value="modifycommercially">Bearbeiten, auch kommerziell</option>
           </select>

@@ -1,0 +1,22 @@
+# Minimale SearXNG-Konfiguration für zer0s Slideshow.
+# Ablegen unter /mnt/user/appdata/zer0s-searxng/settings.yml (wird nach /etc/searxng gemountet).
+use_default_settings: true
+
+general:
+  instance_name: "zer0s SearXNG"
+
+server:
+  # Wird durch die Umgebungsvariable SEARXNG_SECRET überschrieben
+  secret_key: "bitte-per-SEARXNG_SECRET-setzen"
+  limiter: false          # nur im LAN genutzt, kein Bot-Limiter nötig
+  image_proxy: false
+  public_instance: false
+
+search:
+  safe_search: 1
+  formats:
+    - html
+    - json                # wichtig: die Slideshow fragt per JSON ab
+
+ui:
+  default_locale: de

@@ -1,82 +1,84 @@
 # zer0s Slideshow
 
 theslideshow.net, nur 2027 und ohne Werbung.
-
 Suchbegriff eingeben → die gefundenen Bilder laufen als Vollbild-Slideshow.
-Selbst gehostet, keine Werbung, kein Tracking, keine Dependencies (reines Node.js).
+Selbst gehostet, kein Tracking, keine Dependencies (reines Node.js).
+
+## Bildquellen – im Frontend umschaltbar
+
+| Quelle | Was sie findet | Voraussetzung |
+|---|---|---|
+| **Web (SearXNG)** | Normale Websuche wie früher bei Google/DDG (Google-, Bing-, Qwant-Bilder …) | eigene SearXNG-Instanz (liegt als Compose/Template bei) |
+| **Frei (Commons + Openverse)** | Mischung aus beiden freien Archiven | nichts |
+| **Wikimedia Commons** | > 100 Mio. freie Bilder, stark bei Kunst, Geschichte, Fotografen wie Atget oder Sander | nichts |
+| **Openverse** | Creative-Commons-Bilder (Flickr u. a.), englische Begriffe finden mehr | nichts |
+
+Die Quelle wählst du direkt neben dem Suchfeld. Die Wahl wird im Browser gespeichert und steht auch in der URL. Die erweiterte Suche zeigt nur die Filter, die die gewählte Quelle kann.
+
+> **Warum nicht direkt DuckDuckGo oder Google?** DuckDuckGo schützt seine Bildersuche inzwischen mit Tokens gegen automatisierte Abfragen. Googles Custom Search API nimmt keine neuen Kunden an und wird am 1. 1. 2027 abgeschaltet. SearXNG ist der saubere Weg zur „großen“ Websuche.
 
 ## Features
 
-- **Suche** über DuckDuckGo (Standard, kein API-Key), eine eigene **SearXNG**-Instanz oder die **Google** Custom Search API
-- **Erweiterte Suche:** Website, SafeSearch, Größe, Farbe/Schwarzweiß/Dominantfarbe, Bildtyp, Format, Dateityp, Nutzungsrechte, Anzahl
-- **Bis zu 200 Bilder** pro Slideshow (das Original hört bei 64 auf)
-- **Steuerung:** zurück, Pause/Play, weiter, 5 Geschwindigkeiten (infralangsam 20 s … schnell 2,5 s), Zufall, Ken-Burns-Zoom, Original öffnen, Vollbild, Übersicht aller Bilder
-- Unscharfer Hintergrund aus dem aktuellen Bild, Überblendungen, Fortschrittsbalken, UI blendet sich automatisch aus
-- **Tastatur:** `←` `→` · `Leertaste` · `1–5` · `F` · `S` · `K` · `G` · `I` · `O` · `Esc`
-- **Handy:** wischen zum Blättern, tippen blendet die Steuerung ein und aus
-- Die **URL enthält die Suche**, also kannst du Slideshows als Lesezeichen speichern oder teilen
-- Defekte oder gesperrte Bilder werden übersprungen; bei Hotlink-Sperren lädt der eingebaute **Bild-Proxy** sie über den Server (mit Sperre für private IP-Adressen)
-- Verlauf und Einstellungen bleiben lokal im Browser
-
-## Schnellstart
-
-```bash
-docker compose up -d --build
-# → http://<unraid-ip>:8080
-```
-
-Ohne Docker: `node server.js` (Node ≥ 20). Zum Testen der Oberfläche ohne Internet: `PROVIDER=demo node server.js`.
+- Erweiterte Suche: Website, SafeSearch, Größe, Format, Bildtyp, Dateityp, Nutzungsrechte, Anzahl (je nach Quelle)
+- Bis zu 200 Bilder pro Slideshow
+- Steuerung: zurück, Pause/Play, weiter, 5 Geschwindigkeiten (infralangsam 20 s … schnell 2,5 s), Zufall, Ken-Burns-Zoom, Original öffnen, Vollbild, Übersicht
+- Bildinfo mit Urheber und Lizenz (wichtig bei CC-Bildern)
+- Tastatur: `←` `→` · `Leertaste` · `1–5` · `F` · `S` · `K` · `G` · `I` · `O` · `Esc`
+- Handy: wischen zum Blättern, tippen blendet die Steuerung ein/aus
+- Die URL enthält Suche und Quelle, du kannst sie also teilen oder als Lesezeichen speichern
+- Defekte Bilder werden übersprungen. Ein Bild-Proxy hilft bei Hotlink-Sperren und sperrt private IPs.
 
 ## Unraid
 
-Bei jedem Push auf `main` baut die GitHub Action das Image
-`ghcr.io/zer0de-r00tsec/zer0s-slideshow:latest` (amd64 + arm64).
+Bei jedem Push auf `main` baut die GitHub Action `ghcr.io/zer0de-r00tsec/zer0s-slideshow:latest` (amd64 + arm64).
 
-> **Einmalig:** Auf GitHub unter *Profil → Packages → zer0s-slideshow → Package settings → Change visibility* auf **Public** stellen. Sonst kann Unraid das Image nicht ohne Login ziehen.
+> **Einmalig:** Auf GitHub unter *Profil → Packages → zer0s-slideshow → Package settings → Change visibility* auf **Public** stellen.
 
-**Variante A – Unraid-Template (normaler Docker-Tab)**
+### Variante A – Docker Compose Manager (empfohlen, inkl. SearXNG)
 
-Im Unraid-Terminal:
+1. Im Unraid-Terminal die SearXNG-Konfiguration ablegen:
+   ```bash
+   mkdir -p /mnt/user/appdata/zer0s-searxng
+   wget -O /mnt/user/appdata/zer0s-searxng/settings.yml \
+     https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/searxng/settings.yml
+   ```
+2. *Docker → Add New Stack* → Inhalt von [`unraid/docker-compose.yml`](unraid/docker-compose.yml) einfügen. Bei `SEARXNG_SECRET` eine lange Zufallszeichenkette eintragen (`openssl rand -hex 32`).
+3. *Compose Up* → `http://<unraid-ip>:8080`
+
+### Variante B – Unraid-Templates (normaler Docker-Tab)
+
 ```bash
-wget -O /boot/config/plugins/dockerMan/templates-user/my-zer0s-slideshow.xml \
-  https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-slideshow.xml
+cd /boot/config/plugins/dockerMan/templates-user
+wget https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-slideshow.xml
+wget https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/my-zer0s-searxng.xml
 ```
-Dann *Docker → Add Container → Template: zer0s-slideshow → Apply*.
+1. Optional für die Websuche: `settings.yml` wie in Variante A, Schritt 1, ablegen. Dann *Add Container → zer0s-searxng*, ein Secret eintragen und *Apply* (Port 8888).
+2. *Add Container → zer0s-slideshow* → bei **SearXNG-URL** `http://<unraid-ip>:8888` eintragen (oder leer lassen, dann gibt es nur die freien Quellen) → *Apply*.
 
-**Variante B – Docker Compose Manager (Plugin)**
-
-*Docker → Add New Stack* → Inhalt von [`unraid/docker-compose.yml`](unraid/docker-compose.yml) einfügen → *Compose Up*.
-
-**Variante C – lokal bauen**
+### Variante C – lokal bauen
 ```bash
-git clone https://github.com/zer0de-r00tSec/zer0s-Slideshow.git /mnt/user/appdata/zer0s-slideshow
-cd /mnt/user/appdata/zer0s-slideshow && docker compose up -d --build
+git clone https://github.com/zer0de-r00tSec/zer0s-Slideshow.git && cd zer0s-Slideshow
+docker compose up -d --build
 ```
-
-Danach erreichst du die Oberfläche unter `http://<unraid-ip>:8080`.
 
 ## Konfiguration (Umgebungsvariablen)
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `PORT` | `8080` | Port im Container |
-| `PROVIDER` | `duckduckgo` | `duckduckgo`, `searxng`, `google` oder `demo` |
+| `SEARXNG_URL` | – | z. B. `http://192.168.1.10:8888`. Nur wenn gesetzt, erscheint „Web (SearXNG)“ im Frontend |
+| `DEFAULT_ENGINE` | `searxng` falls URL gesetzt, sonst `mix` | Vorauswahl im Frontend: `searxng`, `mix`, `wikimedia`, `openverse` |
 | `IMAGE_PROXY` | `true` | Bilder notfalls über den Server laden (`/api/img`) |
 | `MAX_RESULTS` | `200` | Obergrenze Bilder pro Suche |
 | `DEFAULT_SAFESEARCH` | `moderate` | `strict`, `moderate` oder `off` |
-| `CACHE_TTL` | `900` | Wie lange Suchergebnisse zwischengespeichert werden (Sekunden) |
-| `SEARXNG_URL` | – | z. B. `http://192.168.1.10:8888` |
-| `GOOGLE_API_KEY`, `GOOGLE_CX` | – | Programmable Search Engine mit aktivierter Bildsuche |
+| `CACHE_TTL` | `900` | Cache für Suchergebnisse in Sekunden |
+| `ENABLE_DEMO` | `false` | Offline-Testquelle einblenden |
 
-### Hinweise zu den Anbietern
-
-- **DuckDuckGo** nutzt den inoffiziellen Bilder-Endpunkt (wie viele Open-Source-Tools). Bei sehr vielen Anfragen kann DDG kurzzeitig blocken. Der Cache (15 min) mindert das.
-- **SearXNG** ist die robusteste Lösung, wenn du ohnehin eine Instanz auf Unraid hast. In der `settings.yml` muss `json` unter `search.formats` stehen.
-- **Google** liefert höchstens 100 Ergebnisse pro Suche und 100 kostenlose Anfragen pro Tag. Eine Slideshow kostet bis zu 10 Anfragen.
+Openverse erlaubt ohne Account 100 Anfragen pro Minute und 1000 pro Tag. Eine Slideshow mit 200 Bildern braucht etwa 11 Anfragen, der Cache fängt Wiederholungen ab.
 
 ## Hinter einem Reverse Proxy
 
-Läuft problemlos hinter SWAG, NPM oder Traefik. Der Bild-Proxy ist für jeden erreichbar, der die Seite erreicht. Wenn du sie öffentlich ins Netz stellst, setz eine Authentifizierung davor oder `IMAGE_PROXY=false`.
+Läuft hinter SWAG, NPM oder Traefik. Der Bild-Proxy ist für jeden erreichbar, der die Seite erreicht. Wenn du sie öffentlich ins Netz stellst, setz eine Authentifizierung davor oder `IMAGE_PROXY=false`.
 
 ## Lizenz
 

@@ -11,7 +11,7 @@
     'World Press Photo', 'Nordlichter', 'Brutalismus Architektur', 'Tiefsee Kreaturen', 'James Webb Teleskop',
     'Bauhaus Design', 'Tokyo bei Nacht', 'Island Landschaft',
   ];
-  const FILTERS = ['site', 'safe', 'size', 'color', 'type', 'layout', 'filetype', 'license', 'limit'];
+  const FILTERS = ['site', 'safe', 'size', 'layout', 'type', 'filetype', 'license', 'limit'];
   const SPEEDS = [20, 12, 8, 5, 2.5];
 
   const el = {
@@ -22,7 +22,7 @@
   };
 
   const S = {
-    config: { proxy: true, provider: '' },
+    config: { proxy: true, engines: [], defaultEngine: '' },
     items: [], order: [], pos: 0, active: 0,
     playing: true, speed: store.get('speed', 8), shuffle: false, ken: store.get('ken', false), info: store.get('info', true),
     elapsed: 0, last: 0, loading: false, token: 0, srcCache: new Map(), params: null,
@@ -52,6 +52,25 @@
   };
   if (store.get('advOpen', false)) el.advToggle.click();
 
+  // ---------------------------------------------------------------- Quellen
+  const engineSel = $('#engine');
+  const engineById = (id) => S.config.engines.find((e) => e.id === id);
+  function renderEngines() {
+    engineSel.replaceChildren(...S.config.engines.map((e) => {
+      const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; return o;
+    }));
+    const want = store.get('engine', S.config.defaultEngine);
+    engineSel.value = engineById(want) ? want : S.config.defaultEngine;
+    applyEngine();
+  }
+  function applyEngine() {
+    const e = engineById(engineSel.value);
+    $('#engineHint').textContent = e?.hint || '';
+    const allowed = new Set(e?.filters || []);
+    el.adv.querySelectorAll('[data-filter]').forEach((l) => { l.hidden = !allowed.has(l.dataset.filter); });
+  }
+  engineSel.addEventListener('change', () => { store.set('engine', engineSel.value); applyEngine(); });
+
   // gespeicherte Filter wiederherstellen
   const savedFilters = store.get('filters', {});
   for (const f of FILTERS) if (savedFilters[f] != null && el.form.elements[f]) el.form.elements[f].value = savedFilters[f];
@@ -60,8 +79,10 @@
     e.preventDefault();
     const p = new URLSearchParams();
     p.set('q', el.q.value.trim());
+    p.set('engine', engineSel.value);
+    const allowed = new Set([...(engineById(engineSel.value)?.filters || []), 'limit']);
     const fsave = {};
-    for (const f of FILTERS) { const v = el.form.elements[f].value; fsave[f] = v; if (v) p.set(f, v); }
+    for (const f of FILTERS) { const v = el.form.elements[f].value; fsave[f] = v; if (v && allowed.has(f)) p.set(f, v); }
     store.set('filters', fsave);
     if (!p.get('q')) return;
     history.pushState(null, '', '?' + p.toString());
@@ -75,9 +96,10 @@
     S.params = params;
     const q = params.get('q');
     addHistory(q);
-    document.title = `${q} – slideshow`;
+    document.title = `${q} – zer0s Slideshow`;
     el.home.hidden = true; el.show.hidden = false; el.grid.hidden = true;
     el.showQuery.textContent = q;
+    el.showQuery.title = engineById(params.get('engine') || S.config.defaultEngine)?.label || '';
     el.imgs.forEach((i) => { i.classList.remove('on'); i.removeAttribute('src'); });
     el.bgs.forEach((b) => b.classList.remove('on'));
     el.loader.hidden = false; el.loaderText.textContent = 'Suche Bilder …';
@@ -202,7 +224,7 @@
     S.active = next;
 
     el.capTitle.textContent = item.title || '';
-    el.capSource.textContent = [item.source, item.width && item.height ? `${item.width}×${item.height}` : ''].filter(Boolean).join(' · ');
+    el.capSource.textContent = [item.creator, item.license, item.source, item.width && item.height ? `${item.width}×${item.height}` : ''].filter(Boolean).join(' · ');
     if (item.page) el.capSource.href = item.page; else el.capSource.removeAttribute('href');
     el.caption.classList.toggle('empty', !item.title && !item.source);
     updateCounter();
@@ -253,7 +275,7 @@
   function toggleInfo() { S.info = !S.info; store.set('info', S.info); syncUI(); }
   function openOriginal() {
     const it = S.items[S.order[S.pos]]; if (!it) return;
-    window.open(it.image, '_blank', 'noopener,noreferrer');
+    window.open(it.original || it.image, '_blank', 'noopener,noreferrer');
   }
   function toggleFull() {
     const d = document;
@@ -274,7 +296,7 @@
     S.token++;
     if (document.fullscreenElement) document.exitFullscreen?.();
     el.show.hidden = true; el.home.hidden = false; el.grid.hidden = true;
-    document.title = 'slideshow';
+    document.title = 'zer0s Slideshow';
     if (location.search) history.pushState(null, '', location.pathname);
     renderHome();
     el.q.focus(); el.q.select();
@@ -372,6 +394,7 @@
     const p = new URLSearchParams(location.search);
     if (p.get('q')) {
       el.q.value = p.get('q');
+      if (p.get('engine') && engineById(p.get('engine'))) { engineSel.value = p.get('engine'); applyEngine(); }
       for (const f of FILTERS) if (el.form.elements[f]) el.form.elements[f].value = p.get(f) ?? el.form.elements[f].value;
       if (p.get('speed') && SPEEDS.includes(+p.get('speed'))) S.speed = +p.get('speed');
       start(p);
@@ -383,13 +406,15 @@
   }
   window.addEventListener('popstate', route);
 
-  fetch('/api/config').then((r) => r.json()).then((c) => {
-    S.config = c;
-    const names = { duckduckgo: 'DuckDuckGo', searxng: 'SearXNG', google: 'Google', demo: 'Demo-Modus' };
-    $('#providerInfo').textContent = `Bilder via ${names[c.provider] || c.provider}`;
-    if (c.defaultSafe && !savedFilters.safe) el.form.elements.safe.value = c.defaultSafe;
-  }).catch(() => {});
+  async function init() {
+    try { S.config = await fetch('/api/config').then((r) => r.json()); } catch {}
+    S.config.engines ||= [];
+    $('#providerInfo').textContent = 'Werbefrei · selbst gehostet';
+    if (S.config.defaultSafe && !savedFilters.safe) el.form.elements.safe.value = S.config.defaultSafe;
+    renderEngines();
+    syncUI();
+    route();
+  }
+  init();
 
-  syncUI();
-  route();
 })();

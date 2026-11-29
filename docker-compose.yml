@@ -1,3 +1,5 @@
+# Lokal bauen und starten: docker compose up -d --build
+# (Fertiges Image + SearXNG für Unraid: siehe unraid/docker-compose.yml)
 services:
   slideshow:
     build: .
@@ -7,14 +9,21 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # duckduckgo (Standard, kein Key nötig) | searxng | google | demo
-      PROVIDER: duckduckgo
-      # Bilder bei Hotlink-Sperre über den Server laden
+      SEARXNG_URL: http://searxng:8080
+      DEFAULT_ENGINE: searxng
       IMAGE_PROXY: "true"
       MAX_RESULTS: "200"
       DEFAULT_SAFESEARCH: moderate
-      # Nur für PROVIDER=searxng (JSON-Format muss in der SearXNG settings.yml aktiv sein)
-      # SEARXNG_URL: http://192.168.1.10:8888
-      # Nur für PROVIDER=google (Programmable Search Engine)
-      # GOOGLE_API_KEY: ""
-      # GOOGLE_CX: ""
+    depends_on: [searxng]
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: zer0s-searxng
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: bitte-aendern-lange-zufallszeichenkette
+    volumes:
+      - ./unraid/searxng:/etc/searxng:rw
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]

@@ -1,5 +1,12 @@
 # Für das Unraid-Plugin "Docker Compose Manager":
 # Docker → Add New Stack → Name "zer0s-slideshow" → Edit Stack → Compose File → diesen Inhalt einfügen → Compose Up
+#
+# Vorher einmalig im Unraid-Terminal die SearXNG-Konfiguration holen:
+#   mkdir -p /mnt/user/appdata/zer0s-searxng
+#   wget -O /mnt/user/appdata/zer0s-searxng/settings.yml \
+#     https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/unraid/searxng/settings.yml
+#
+# Die Suchquelle wählst du später direkt im Frontend aus.
 services:
   zer0s-slideshow:
     image: ghcr.io/zer0de-r00tsec/zer0s-slideshow:latest
@@ -9,16 +16,33 @@ services:
       - "8080:8080"
     environment:
       TZ: Europe/Berlin
-      # duckduckgo (kein Key) | searxng | google | demo
-      PROVIDER: duckduckgo
+      SEARXNG_URL: http://zer0s-searxng:8080
+      # Vorauswahl im Frontend: searxng | mix | wikimedia | openverse
+      DEFAULT_ENGINE: searxng
       IMAGE_PROXY: "true"
       MAX_RESULTS: "200"
       DEFAULT_SAFESEARCH: moderate
-      CACHE_TTL: "900"
-      # SEARXNG_URL: http://192.168.1.10:8888
-      # GOOGLE_API_KEY: ""
-      # GOOGLE_CX: ""
+    depends_on:
+      - zer0s-searxng
     labels:
       net.unraid.docker.managed: composeman
       net.unraid.docker.webui: http://[IP]:[PORT:8080]/
       net.unraid.docker.icon: https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-Slideshow/main/public/icon.png
+
+  zer0s-searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: zer0s-searxng
+    restart: unless-stopped
+    # Kein Port nach außen nötig – die Slideshow spricht SearXNG intern an.
+    # Wer SearXNG auch selbst im Browser nutzen will: Zeile unten aktivieren.
+    # ports: ["8888:8080"]
+    environment:
+      SEARXNG_BASE_URL: http://zer0s-searxng:8080/
+      # Beliebige lange Zufallszeichenkette, z. B. aus: openssl rand -hex 32
+      SEARXNG_SECRET: bitte-aendern-lange-zufallszeichenkette
+    volumes:
+      - /mnt/user/appdata/zer0s-searxng:/etc/searxng:rw
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+    labels:
+      net.unraid.docker.managed: composeman
