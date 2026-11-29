@@ -1,0 +1,12 @@
+{
+  "name": "zer0s-slideshow",
+  "version": "1.0.0",
+  "description": "Werbefreie, selbst gehostete Bildersuche als Vollbild-Slideshow",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "PROVIDER=demo node server.js"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

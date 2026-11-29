@@ -1,0 +1,20 @@
+services:
+  slideshow:
+    build: .
+    image: zer0s-slideshow:local
+    container_name: zer0s-slideshow
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # duckduckgo (Standard, kein Key nötig) | searxng | google | demo
+      PROVIDER: duckduckgo
+      # Bilder bei Hotlink-Sperre über den Server laden
+      IMAGE_PROXY: "true"
+      MAX_RESULTS: "200"
+      DEFAULT_SAFESEARCH: moderate
+      # Nur für PROVIDER=searxng (JSON-Format muss in der SearXNG settings.yml aktiv sein)
+      # SEARXNG_URL: http://192.168.1.10:8888
+      # Nur für PROVIDER=google (Programmable Search Engine)
+      # GOOGLE_API_KEY: ""
+      # GOOGLE_CX: ""
