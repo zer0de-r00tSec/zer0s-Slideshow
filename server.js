@@ -265,20 +265,37 @@ async function handleSearch(res, params) {
     try { results = dedupe(postFilter(await engine.fn(o), o)).slice(0, o.limit); }
     catch (e) { console.error(`[search:${engineId}]`, e.message); return json(res, 502, { error: `${engine.label}: ${e.message}` }); }
     if (results.length) cacheSet(key, results);
+    console.log(`[search:${engineId}] "${o.q}" → ${results.length} Bilder`);
   }
   json(res, 200, { engine: engineId, count: results.length, results });
 }
 
-function serveStatic(req, res, pathname) {
-  const p = pathname === '/' ? '/index.html' : pathname;
-  const file = path.normalize(path.join(PUBLIC_DIR, p));
+// index.html bekommt Versions-Parameter an app.js/style.css (Hash des Inhalts),
+// damit Browser nach einem Update nie altes JavaScript aus dem Cache verwenden.
+const ASSET_VERSION = (() => {
+  const h = require('node:crypto').createHash('sha1');
+  for (const f of ['app.js', 'style.css']) { try { h.update(fs.readFileSync(path.join(PUBLIC_DIR, f))); } catch {} }
+  return h.digest('hex').slice(0, 10);
+})();
+const INDEX_HTML = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'), 'utf8')
+  .replace('src="/app.js"', `src="/app.js?v=${ASSET_VERSION}"`)
+  .replace('href="/style.css"', `href="/style.css?v=${ASSET_VERSION}"`);
+
+function sendIndex(res) {
+  res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache, must-revalidate' });
+  res.end(INDEX_HTML);
+}
+
+function serveStatic(req, res, pathname, search) {
+  if (pathname === '/' || pathname === '/index.html') return sendIndex(res);
+  const file = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 403, 'Forbidden');
   fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) {
-      return fs.createReadStream(path.join(PUBLIC_DIR, 'index.html')).on('open', () => res.writeHead(200, { 'Content-Type': MIME['.html'] })).pipe(res);
-    }
+    if (err || !st.isFile()) return sendIndex(res);
     const ext = path.extname(file);
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600' });
+    // Versionierte Dateien dürfen lange gecacht werden, alles andere wird jedes Mal geprüft
+    const cc = search.has('v') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cc, 'Last-Modified': st.mtime.toUTCString() });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -300,7 +317,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/healthz') return send(res, 200, 'ok');
     const dm = u.pathname.match(/^\/demo\/(\d+)\.svg$/);
     if (dm && ENABLE_DEMO) return send(res, 200, demoSvg(+dm[1], u.searchParams.get('q') || 'Demo'), 'image/svg+xml');
-    serveStatic(req, res, u.pathname);
+    serveStatic(req, res, u.pathname, u.searchParams);
   } catch (e) {
     console.error(e);
     send(res, 500, 'Interner Fehler');
